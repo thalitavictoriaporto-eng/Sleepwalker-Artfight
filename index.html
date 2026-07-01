@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FAMINTO DATABASE</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: #000;
+            background-image: url('https://www.image2url.com/r2/default/gifs/1782899769734-c80b5520-037e-42ff-97ff-66b0cc8ba87d.gif');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: #00ff33;
+            font-family: 'Share Tech Mono', monospace;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Efeito de Monitor CRT Antigo - Corrigido erro de sintaxe */
+        .crt-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 4px, 6px 100%;
+            z-index: 999;
+            pointer-events: none;
+        }
+
+        .terminal {
+            width: 90%;
+            max-width: 800px;
+            height: 85vh;
+            background-color: rgba(0, 10, 2, 0.85);
+            border: 2px solid #00ff33;
+            box-shadow: 0 0 20px rgba(0, 255, 51, 0.3);
+            padding: 30px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Barra de rolagem customizada */
+        .terminal::-webkit-scrollbar { width: 8px; }
+        .terminal::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); }
+        .terminal::-webkit-scrollbar-thumb { background: #00ff33; border-radius: 4px; }
+
+        .line {
+            margin-bottom: 12px;
+            white-space: pre-wrap;
+            line-height: 1.4;
+            font-size: 1.1rem;
+        }
+
+        /* Botões Estilizados */
+        .btn {
+            background: transparent;
+            border: 1px solid #00ff33;
+            color: #00ff33;
+            padding: 8px 16px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1rem;
+            cursor: pointer;
+            margin: 10px 10px 10px 0;
+            transition: all 0.2s ease;
+            display: inline-block;
+        }
+        .btn:hover {
+            background: #00ff33;
+            color: #000;
+            box-shadow: 0 0 10px #00ff33;
+        }
+
+        .btn-danger {
+            border-color: #ff0033;
+            color: #ff0033;
+        }
+        .btn-danger:hover {
+            background: #ff0033;
+            color: #000;
+            box-shadow: 0 0 10px #ff0033;
+        }
+
+        /* Menu de Pastas e Grid */
+        .grid-menu {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .folder, .file-item {
+            border: 1px dashed #00ff33;
+            padding: 15px;
+            cursor: pointer;
+            text-align: center;
+            transition: background 0.2s;
+        }
+        .folder:hover, .file-item:hover {
+            background: rgba(0, 255, 51, 0.1);
+        }
+
+        /* Visualização de Imagens de James e Ele */
+        .subject-header {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .nav-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 10px 0;
+        }
+        .image-container {
+            width: 100%;
+            height: 400px;
+            border: 1px solid #00ff33;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            background: #000;
+        }
+        .image-container img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        /* Estilos da Ficha Técnica */
+        .profile-data {
+            margin-top: 15px;
+        }
+        .profile-section {
+            margin-bottom: 20px;
+        }
+        .profile-title {
+            font-weight: bold;
+            text-transform: uppercase;
+            text-decoration: underline;
+            margin-bottom: 5px;
+            color: #00ff33;
+        }
+        .profile-text {
+            padding-left: 10px;
+            color: #a3ffa3;
+        }
+
+        /* Modo de Pânico (Tela Vermelha) */
+        .terminal.panic {
+            border-color: #ff0033;
+            color: #ff0033;
+            box-shadow: 0 0 20px rgba(255, 0, 51, 0.5);
+            background-color: rgba(20, 0, 2, 0.9);
+        }
+        .terminal.panic .btn {
+            border-color: #ff0033;
+            color: #ff0033;
+        }
+        .terminal.panic .btn:hover {
+            background: #ff0033;
+            color: #000;
+        }
+
+        /* Camada de Glitch do Sistema */
+        .glitch-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 255, 51, 0.15);
+            z-index: 1000;
+            display: none;
+            pointer-events: none;
+        }
+        .glitch-active {
+            animation: glitchAnim 0.1s infinite;
+            display: block;
+        }
+        @keyframes glitchAnim {
+            0% { background: rgba(255, 0, 0, 0.2); transform: translate(2px, -2px); }
+            50% { background: rgba(0, 0, 255, 0.2); transform: translate(-2px, 2px); }
+            100% { background: rgba(0, 255, 0, 0.2); transform: translate(0, 0); }
+        }
+
+        /* Sistema de Alertas Flutuantes */
+        .system-warning-banner {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid #ff0033;
+            color: #ff3333;
+            padding: 10px;
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 15px;
+            animation: pulseWarning 2s infinite;
+        }
+        @keyframes pulseWarning {
+            0% { opacity: 0.7; }
+            50% { opacity: 1; }
+            100% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="crt-overlay"></div>
+    <div class="glitch-overlay" id="glitchOverlay"></div>
+
+    <div class="terminal" id="terminalContainer"></div>
+
+    <!-- Sistema de Áudios -->
+    <audio id="bgm" loop src="https://github.com/thalitavictoriaporto-eng/Faminto---audios/raw/refs/heads/main/its%20just%20a%20burning%20memory.mp3"></audio>
+    <audio id="sndYes" src="https://github.com/thalitavictoriaporto-eng/Faminto---audios/raw/refs/heads/main/YES.mp3"></audio>
+    <audio id="sndNo" src="https://github.com/thalitavictoriaporto-eng/Faminto---audios/raw/refs/heads/main/NO.mp3"></audio>
+
+    <script>
+        const container = document.getElementById('terminalContainer');
+        const bgm = document.getElementById('bgm');
+        const sndYes = document.getElementById('sndYes');
+        const sndNo = document.getElementById('sndNo');
+        const glitchOverlay = document.getElementById('glitchOverlay');
+
+        // Banco de Dados da Lore
+        const LoreData = {
+            "WORLD OVERVIEW": "WORLD OVERVIEW\n\nFaminto is a gothic world where emotions can fracture reality.\n\nHere, monsters are not another species.\n\nThey are people consumed by a Hunger that refused to end.\n\nThe question is not:\n\"What is a monster?\"\n\nIt is:\n\"What turns someone into one?\"",
+            "THE HUNGER": "THE HUNGER\n\nThe Hunger is a supernatural force born from emotions taken to their extreme.\n\nIt may emerge from:\n• Love\n• Grief\n• Guilt\n• Obsession\n• Fear of being forgotten\n• Loneliness\n• Revenge\n\nThe Hunger seeks only three things:\n\nRemain.\n\nGrow.\n\nPrevent endings.",
+            "MONSTERS": "MONSTERS\n\nA monster is not born.\n\nA monster is created when the Hunger becomes stronger than a person's ability to let go.\n\nDespite the transformation...\n\nThey still remember.\n\nThey still love.\n\nThey still suffer.\n\nOnly now, everything they are exists through the Hunger.",
+            "RUPTURE": "RUPTURE\n\nWhen the Hunger grows beyond what reality can contain...\n\nReality fractures.\n\nTime repeats.\n\nPlaces become impossible.\n\nMemories invade the present.\n\nEvery Rupture demands a price.\n\nNothing escapes unchanged.",
+            "THE ARCHIVE": "THE ARCHIVE\n\nThe Archive is not merely an abandoned building.\n\nIt is a scar left behind by a Rupture.\n\nIt preserves:\n\nForgotten names.\n\nUnfinished stories.\n\nBurned memories.\n\nIt reacts to the presence of James and Ele.",
+            "THEMES": "THEMES\n\nGrief | Memory | Obsession | Devotion\nIdentity | Acceptance | Time | Loss\nLove | Monstrosity",
+            "UNKNOWN": "UNKNOWN\n\nSeveral records have been permanently lost.\n\nSome questions remain unanswered.\n\nPerhaps they were never meant to be answered.",
+            "QUOTE": "QUOTE\n\n\"Monsters are not born.\n\nThey emerge when a Hunger becomes greater than a person's ability to let go.\""
+        };
+
+        // Imagens dos Personagens
+        const SubjectPhotos = {
+            james: [
+                "https://i.postimg.cc/tZWTVtmp/Screenshot-20260701-172253-Photos-2.jpg",
+                "https://i.postimg.cc/n9hytnmy/2.png",
+                "https://i.postimg.cc/k6K4tFY1/Screenshot-20260701-172258-Photos-2.jpg",
+                "https://i.postimg.cc/BPnrGJD9/4.png"
+            ],
+            ele: [
+                "https://i.postimg.cc/r0JBbDDQ/1.png",
+                "https://i.postimg.cc/QKd2rj74/2.png",
+                "https://i.postimg.cc/vxZJdGnC/3.png",
+                "https://i.postimg.cc/4HxDTXcw/4.png"
+            ]
+        };
+
+        // Avisos Espalhados pelo site
+        const RandomWarnings = [
+            "⚠️ NOTICE: Do not interact with the subjects.",
+            "⚠️ SYSTEM TIME ERROR: Do not remain inside after 06:00.",
+            "⚠️ WARNING: Some records may observe the reader."
+        ];
+
+        let currentSubject = 'james';
+        let currentPhotoIndex = 0;
+        let eleStatusInterval = null;
+        let clockInterval = null;
+
+        // Efeito de Digitação de Terminal Antigo
+        function typeWriter(text, speed = 20) {
+            return new Promise((resolve) => {
+                let i = 0;
+                let div = document.createElement('div');
+                div.className = "line";
+                container.appendChild(div);
+                
+                function type() {
+                    if (i < text.length) {
+                        if (text.charAt(i) === '\n') {
+                            div.innerHTML += '<br>';
+                        } else {
+                            div.innerHTML += text.charAt(i);
+                        }
+                        i++;
+                        container.scrollTop = container.scrollHeight;
+                        setTimeout(type, speed);
+                    } else {
+                        resolve();
+                    }
+                }
+                type();
+            });
+        }
+
+        function clearTerminal() {
+            if (eleStatusInterval) {
+                clearInterval(eleStatusInterval);
+                eleStatusInterval = null;
+            }
+            if (clockInterval) {
+                clearInterval(clockInterval);
+                clockInterval = null;
+            }
+            container.innerHTML = '';
+        }
+
+        function injectRandomWarning() {
+            const randomAlert = RandomWarnings[Math.floor(Math.random() * RandomWarnings.length)];
+            let alertDiv = document.createElement('div');
+            alertDiv.className = "system-warning-banner";
+            alertDiv.innerText = randomAlert;
+            container.appendChild(alertDiv);
+        }
+
+        function getWelcomeMessage() {
+            let visits = parseInt(localStorage.getItem('database_visits') || '0');
+            visits++;
+            localStorage.setItem('database_visits', visits);
+
+            if (visits === 1) return "Welcome.\n\nNo previous access detected.";
+            if (visits === 2) return "Welcome back.";
+            if (visits === 3) return "You returned.";
+            return "You always come back.";
+        }
+
+        // 0. BOOT
+        async function stateBoot() {
+            clearTerminal();
+            container.classList.remove('panic');
+            
+            await typeWriter("Remembering...", 40);
+            await typeWriter("\nRecovering memory...", 40);
+            await typeWriter("\nSearching...", 40);
+            
+            const welcomeMsg = getWelcomeMessage();
+            await typeWriter(`\n${welcomeMsg}`, 30);
+            await typeWriter("\nNo archive found.", 20);
+            
+            bgm.volume = 0.4;
+            bgm.play().catch(() => console.log("Áudio aguardando clique inicial."));
+
+            setTimeout(stateWarning, 1500);
+        }
+
+        // 1. WARNING
+        async function stateWarning() {
+            clearTerminal();
+            await typeWriter("████ FAMINTO DATABASE ████\n", 5);
+            await typeWriter("WARNING\n", 5);
+            await typeWriter("This archive contains confidential information.\n", 15);
+            await typeWriter("Do you wish to continue?", 15);
+
+            let p = document.createElement('div');
+            p.innerHTML = `
+                <button class="btn" onclick="triggerYes()">YES</button>
+                <button class="btn btn-danger" onclick="triggerNo()">NO</button>
+            `;
+            container.appendChild(p);
+        }
+
+        // 2. YES
+        async function triggerYes() {
+            bgm.play(); 
+            sndYes.play();
+            clearTerminal();
+            await typeWriter("ACCESS GRANTED.\n", 15);
+            await typeWriter("PROCEED CAUTIOUSLY.", 25);
+
+            let p = document.createElement('div');
+            p.innerHTML = `<button class="btn" onclick="stateArchiveDashboard()">BEGIN INVESTIGATION</button>`;
+            container.appendChild(p);
+        }
+
+        // 3. NO
+        async function triggerNo() {
+            bgm.play();
+            sndNo.play();
+            clearTerminal();
+            container.classList.add('panic');
+            
+            await typeWriter("It doesn't matter.\n", 40);
+            await typeWriter("You're already inside.", 50);
+
+            let p = document.createElement('div');
+            p.innerHTML = `<button class="btn" onclick="revertFromNo()">BEGIN INVESTIGATION</button>`;
+            container.appendChild(p);
+        }
+
+        function revertFromNo() {
+            container.classList.remove('panic');
+            stateArchiveDashboard();
+        }
+
+        // 4. ARCHIVE DASHBOARD
+        async function stateArchiveDashboard() {
+            clearTerminal();
+            injectRandomWarning();
+            
+            let headerDiv = document.createElement('div');
+            headerDiv.className = "line";
+            headerDiv.style.borderBottom = "1px solid #00ff33";
+            headerDiv.style.paddingBottom = "10px";
+            headerDiv.style.marginBottom = "15px";
+            headerDiv.innerHTML = `SYS_ARCHIVE_DATABASE | <span id="systemClock" style="color: #ff0033; font-weight: bold;">TIME: 18:00:00</span>`;
+            container.appendChild(headerDiv);
+
+            clockInterval = setInterval(() => {
+                const clockEl = document.getElementById('systemClock');
+                if (clockEl) {
+                    let seconds = new Date().getSeconds();
+                    let formattedSec = seconds < 10 ? '0' + seconds : seconds;
+                    clockEl.innerHTML = `SYSTEM TIME LOCKED: 18:00:${formattedSec}`;
+                }
+            }, 1000);
+
+            await typeWriter("Recovered records.\n", 10);
+            await typeWriter("Select a record.", 10);
+
+            let menu = document.createElement('div');
+            menu.className = "grid-menu";
+            menu.innerHTML = `
+                <div class="folder" onclick="stateCharactersMenu()">📁 CHARACTERS</div>
+                <div class="folder" onclick="stateLoreMenu()">📁 LORE</div>
+                <div class="folder" onclick="stateMonsters()">📁 MONSTERS</div>
+                <div class="folder" onclick="stateExtras()">📁 EXTRAS</div>
+            `;
+            container.appendChild(menu);
+        }
+
+        // MENU DE PERSONAGENS
+        async function stateCharactersMenu() {
+            clearTerminal();
+            injectRandomWarning();
+            await typeWriter("Select a subject.", 15);
+            
+            let p = document.createElement('div');
+            p.innerHTML = `
+                <button class="btn" onclick="triggerJames()">JAMES EVANS</button>
+                <button class="btn" onclick="triggerEle()">ELE</button>
+                <br><br>
+                <button class="btn" onclick="stateArchiveDashboard()">◄ Return</button>
+            `;
+            container.appendChild(p);
+        }
+
+        async function triggerJames() {
+            clearTerminal();
+            await typeWriter("Remembering...", 40);
+            await typeWriter("\nJames not found.", 40);
+            await typeWriter("\n...", 60);
+            await typeWriter("\nYou found him first.", 50);
+            
+            setTimeout(() => { showSubMenu('james'); }, 1500);
+        }
+
+        async function triggerEle() {
+            clearTerminal();
+            await typeWriter("Recovering memory...", 40);
+            await typeWriter("\nSearching...", 40);
+            await typeWriter("\n...", 60);
+            await typeWriter("\nSubject located.", 40);
+            await typeWriter("\n...", 60);
+            await typeWriter("\nHe noticed you first.", 50);
+
+            setTimeout(() => {
+                glitchOverlay.classList.add('glitch-active');
+                clearTerminal();
+                
+                container.innerHTML = `<div class="line" style="color: #ff0033; font-size: 1.5rem; text-align:center; margin-top:20%; font-weight:bold;"><br>...<br><br>Who is observing whom?</div>`;
+                
+                setTimeout(() => {
+                    glitchOverlay.classList.remove('glitch-active');
+                    showSubMenu('ele');
+                }, 300);
+
+            }, 1500);
+        }
+
+        // NOVO SUBMENU: Escolha entre Arquivo ou Galeria de Imagens
+        async function showSubMenu(subject) {
+            currentSubject = subject;
+            clearTerminal();
+            injectRandomWarning();
+            const name = subject.toUpperCase();
+            
+            await typeWriter(`SUBJECT RECORD: ${name}\n\nSelect data partition to load:`, 15);
+
+            let p = document.createElement('div');
+            p.innerHTML = `
+                <button class="btn" onclick="loadPersonalFile('${subject}')">[📁 PERSONAL FILE]</button>
+                <button class="btn" onclick="loadImageGallery('${subject}')">[🖼️ CHARACTER IMAGES]</button>
+                <br><br>
+                <button class="btn" onclick="stateCharactersMenu()">◄ Return to Subjects</button>
+            `;
+            container.appendChild(p);
+        }
+
+        // CARREGA APENAS AS INFORMAÇÕES DO PERSONAL FILE
+        function loadPersonalFile(subject) {
+            clearTerminal();
+            injectRandomWarning();
+            const name = subject.toUpperCase();
+            
+            let htmlContent = `<div class="subject-header">████ PERSONAL FILE: ${name} ████</div>`;
+
+            if (subject === 'james') {
+                htmlContent += `
+                    <div class="profile-data">
+                        <div class="profile-section"><div class="profile-title">SUBJECT</div><div class="profile-text">James Evans</div></div>
+                        <div class="profile-section"><div class="profile-title">STATUS</div><div class="profile-text">Alive</div></div>
+                        <div class="profile-section"><div class="profile-title">LAST SEEN</div><div class="profile-text">06:00 PM</div></div>
+                        <div class="profile-section"><div class="profile-title">CLASSIFICATION</div><div class="profile-text">Monster of Repetition</div></div>
+                        <div class="profile-section"><div class="profile-title">THREAT LEVEL</div><div class="profile-text">Moderate</div></div>
+                        <div class="profile-section"><div class="profile-title">HUNGER LEVEL</div><div class="profile-text">█████████░</div></div>
+                        <div class="profile-section"><div class="profile-title">REALITY DISTORTION</div><div class="profile-text">███████░░░</div></div>
+                        <div class="profile-section"><div class="profile-title">PERSONALITY</div><div class="profile-text">Stubborn.<br>Persistent.<br>Emotionally driven.<br>Unable to let go.<br>Always searching for answers that no longer exist.</div></div>
+                        <div class="profile-section"><div class="profile-title">PSYCHOLOGICAL PROFILE</div><div class="profile-text">Subject repeatedly revisits locations connected to the incident.<br>Displays obsessive attachment to memories and personal objects.<br>Avoids acceptance.</div></div>
+                        <div class="profile-section"><div class="profile-title">KNOWN HABITS</div><div class="profile-text">• Checks the broken watch.<br>• Returns to the Archive.<br>• Argues with Subject ELE.<br>• Keeps damaged belongings.<br>• Searches places he has already searched.</div></div>
+                        <div class="profile-section"><div class="profile-title">PRIMARY FEARS</div><div class="profile-text">• Forgetting.<br>• Moving on.<br>• Losing Ele again.<br>• Watching time continue.</div></div>
+                        <div class="profile-section"><div class="profile-title">STRENGTHS</div><div class="profile-text">• Extremely determined.<br>• Loyal.<br>• Observant.<br>• Keeps searching when others stop.</div></div>
+                        <div class="profile-section"><div class="profile-title">WEAKNESSES</div><div class="profile-text">• Obsession.<br>• Guilt.<br>• Emotional dependence.<br>• Refuses to abandon impossible goals.</div></div>
+                        <div class="profile-section"><div class="profile-title">INVESTIGATOR NOTES</div><div class="profile-text">Subject believes the incident can still be undone.<br>Repeated exposure to Rupture appears voluntary.<br>Observation recommended.</div></div>
+                        <div class="profile-section"><div class="profile-title">PERSONAL EFFECTS (Never discarded)</div><div class="profile-text">• Broken Watch<br>• Old Glasses<br>• Burned Shirt<br>• House Key</div></div>
+                        <div class="profile-section"><div class="profile-title">RECORDED QUOTE</div><div class="profile-text">"You always think that."</div></div>
+                        <div class="profile-section"><div class="profile-title">KNOWN RELATIONS</div><div class="profile-text"><b>ELE</b><br>Relationship: Unresolved.<br>Both subjects reinforce each other's Hunger.</div></div>
+                    </div>
+                    <br>
+                    <button class="btn" onclick="showSubMenu('james')">◄ Return to Submenu</button>
+                `;
+                container.innerHTML = htmlContent;
+            } 
+            else if (subject === 'ele') {
+                htmlContent += `
+                    <div class="profile-data">
+                        <div class="profile-section"><div class="profile-title">SUBJECT</div><div class="profile-text">Unknown (Alias: "Ele")</div></div>
+                        <div class="profile-section"><div class="profile-title">STATUS</div><div class="profile-text" id="eleStatusField">Unknown</div></div>
+                        <div class="profile-section"><div class="profile-title">CLASSIFICATION</div><div class="profile-text">Monster of Permanence</div></div>
+                        <div class="profile-section"><div class="profile-title">THREAT LEVEL</div><div class="profile-text">Unknown</div></div>
+                        <div class="profile-section"><div class="profile-title">HUNGER LEVEL</div><div class="profile-text">██████████</div></div>
+                        <div class="profile-section"><div class="profile-title">REALITY DISTORTION</div><div class="profile-text">██████████</div></div>
+                        <div class="profile-section"><div class="profile-title">FILE INTEGRITY</div><div class="profile-text">63%</div></div>
+                        <div class="profile-section"><div class="profile-title">PERSONALITY</div><div class="profile-text">Elegant.<br>Provocative.<br>Theatrical.<br>Observant.<br>Unpredictable.<br>Always speaks as though he already knows the answer.</div></div>
+                        <div class="profile-section"><div class="profile-title">PSYCHOLOGICAL PROFILE</div><div class="profile-text">Subject displays no visible fear.<br>Uses sarcasm to conceal emotional responses.<br>Frequently manipulates conversations.<br>Appears emotionally detached.<br>Assessment remains inconclusive.</div></div>
+                        <div class="profile-section"><div class="profile-title">KNOWN HABITS</div><div class="profile-text">• Maintains immaculate appearance.<br>• Speaks in riddles.<br>• Smiles during tense situations.<br>• Watches before approaching.<br>• Never answers questions directly.</div></div>
+                        <div class="profile-section"><div class="profile-title">PRIMARY FEARS</div><div class="profile-text">• Being forgotten.<br>• Disappearing.<br>• Existing without witnesses.<br>• Silence.</div></div>
+                        <div class="profile-section"><div class="profile-title">OBJECTIVE</div><div class="profile-text">Remain.<br>Be remembered.<br>Prevent endings.</div></div>
+                        <div class="profile-section"><div class="profile-title">STRENGTHS</div><div class="profile-text">• Highly intelligent.<br>• Emotionally perceptive.<br>• Manipulative.<br>• Adaptable.<br>• Maintains composure.</div></div>
+                        <div class="profile-section"><div class="profile-title">WEAKNESSES</div><div class="profile-text">• Unable to leave the Archive.<br>• Exists through Hunger.<br>• Emotionally attached to James.</div></div>
+                        <div class="profile-section"><div class="profile-title">INVESTIGATOR NOTES</div><div class="profile-text">Subject has been reported inside multiple Rupture zones.<br>Several witnesses describe feeling observed before seeing the subject.<br>Eye contact is not recommended.</div></div>
+                        <div class="profile-section"><div class="profile-title">RECOVERED OBJECTS</div><div class="profile-text">• Silver lighter<br>• Burned gloves<br>• White ribbon<br>• Unknown ashes</div></div>
+                        <div class="profile-section"><div class="profile-title">RECORDED QUOTE</div><div class="profile-text">"You always know."</div></div>
+                        <div class="profile-section"><div class="profile-title">KNOWN RELATIONS</div><div class="profile-text"><b>James Evans</b><br>Status: Unresolved.<br>Both subjects reinforce each other's Hunger.</div></div>
+                    </div>
+                    <br>
+                    <button class="btn" onclick="closeEleFileInterception()">◄ Return to Submenu</button>
+                `;
+                container.innerHTML = htmlContent;
+
+                let step = 0;
+                const statusField = document.getElementById('eleStatusField');
+                eleStatusInterval = setInterval(() => {
+                    step++;
+                    if (step === 1) statusField.innerText = "Watching.";
+                    if (step >= 2) {
+                        statusField.innerText = "Watching you.";
+                        statusField.style.color = "#ff0033";
+                        clearInterval(eleStatusInterval);
+                    }
+                }, 2000);
+            }
+            container.scrollTop = 0;
+        }
+
+        // CARREGA APENAS A GALERIA DE FOTOS INDEPENDENTE
+        function loadImageGallery(subject) {
+            currentSubject = subject;
+            currentPhotoIndex = 0;
+            renderPhotoPage();
+        }
+
+        function renderPhotoPage() {
+            clearTerminal();
+            injectRandomWarning();
+            const name = currentSubject.toUpperCase();
+            const photos = SubjectPhotos[currentSubject];
+            
+            let htmlContent = `
+                <div class="subject-header">████ IMAGE ARCHIVE: ${name} ████</div>
+                <div class="nav-controls">
+                    <button class="btn" onclick="prevPhoto()">◄ Previous</button>
+                    <span>Page ${currentPhotoIndex + 1} / ${photos.length}</span>
+                    <button class="btn" onclick="nextPhoto()">Next ►</button>
+                </div>
+                <div class="image-container">
+                    <img src="${photos[currentPhotoIndex]}" alt="Database Image">
+                </div>
+                <br>
+                <button class="btn" onclick="showSubMenu('${currentSubject}')">◄ Return to Submenu</button>
+            `;
+            container.innerHTML = htmlContent;
+            container.scrollTop = 0;
+        }
+
+        function nextPhoto() {
+            const photos = SubjectPhotos[currentSubject];
+            if (currentPhotoIndex < photos.length - 1) {
+                currentPhotoIndex++;
+                renderPhotoPage();
+            }
+        }
+
+        function prevPhoto() {
+            if (currentPhotoIndex > 0) {
+                currentPhotoIndex--;
+                renderPhotoPage();
+            }
+        }
+
+        // SISTEMA DO ELE IMPEDINDO O ENCERRAMENTO
+        async function closeEleFileInterception() {
+            clearTerminal();
+            await typeWriter("COMMAND: EXEC_CLOSE_FILE\n", 10);
+            await typeWriter("Closing file...\n", 30);
+            
+            await new Promise(r => setTimeout(r, 2000));
+            await typeWriter("...\n", 80);
+            await typeWriter("Warning: Process interrupted by external entity.\n", 15);
+            
+            await new Promise(r => setTimeout(r, 1500));
+            await typeWriter("No.\n", 100);
+            
+            await new Promise(r => setTimeout(r, 2000));
+            clearTerminal();
+            
+            await typeWriter("RETRYING: EXEC_CLOSE_FILE\n", 10);
+            await typeWriter("SYSTEM TIME ERROR: 18:00:00\n", 5);
+            await typeWriter("...\n", 100);
+            
+            await typeWriter("He is still here.\n", 60);
+            await typeWriter("He is watching the loop.\n", 60);
+            
+            glitchOverlay.classList.add('glitch-active');
+            container.classList.add('panic');
+            
+            await new Promise(r => setTimeout(r, 2500));
+            
+            await typeWriter("\nCRITICAL ERROR: ACCESS_DENIED_BY_SUBJECT\n", 5);
+            await typeWriter("Failed.", 120); 
+            
+            await new Promise(r => setTimeout(r, 3500)); 
+            
+            glitchOverlay.classList.remove('glitch-active');
+            container.classList.remove('panic');
+            showSubMenu('ele');
+        }
+
+        // LORE SYSTEM
+        async function stateLoreMenu() {
+            clearTerminal();
+            await typeWriter("Recovering archived records...\n", 15);
+            await typeWriter("Some information has been lost.\n", 15);
+            await typeWriter("Displaying remaining files...", 15);
+            
+            setTimeout(() => {
+                renderLoreInterface("Select a file from the database below.");
+            }, 1200);
+        }
+
+        function renderLoreInterface(activeContent) {
+            clearTerminal();
+            injectRandomWarning();
+            
+            let header = document.createElement('div');
+            header.innerHTML = `<div class="line" style="text-align: center; font-weight: bold;">████ FAMINTO DATABASE: LORE ████</div><hr style="border-color:#00ff33; opacity:0.5; margin-bottom: 15px;">`;
+            container.appendChild(header);
+
+            let contentBox = document.createElement('div');
+            contentBox.style.border = "1px solid #00ff33";
+            contentBox.style.padding = "20px";
+            contentBox.style.marginBottom = "20px";
+            contentBox.style.whiteSpace = "pre-wrap";
+            contentBox.style.backgroundColor = "rgba(0, 5, 1, 0.9)";
+            contentBox.className = "line";
+            contentBox.innerText = activeContent;
+            container.appendChild(contentBox);
+
+            let menu = document.createElement('div');
+            menu.className = "grid-menu";
+            menu.innerHTML = `
+                <div class="file-item" onclick="loadLoreText('WORLD OVERVIEW')">📄 WORLD OVERVIEW</div>
+                <div class="file-item" onclick="loadLoreText('THE HUNGER')">📄 THE HUNGER</div>
+                <div class="file-item" onclick="loadLoreText('MONSTERS')">📄 MONSTERS</div>
+                <div class="file-item" onclick="loadLoreText('RUPTURE')">📄 RUPTURE</div>
+                <div class="file-item" onclick="loadLoreText('THE ARCHIVE')">📄 THE ARCHIVE</div>
+                <div class="file-item" onclick="loadLoreText('THEMES')">📄 THEMES</div>
+                <div class="file-item" onclick="loadLoreText('UNKNOWN')">📄 UNKNOWN</div>
+                <div class="file-item" onclick="loadLoreText('QUOTE')">📄 QUOTE</div>
+            `;
+            container.appendChild(menu);
+
+            let retBtn = document.createElement('div');
+            retBtn.innerHTML = `<br><button class="btn" onclick="stateArchiveDashboard()">◄ Return to Main Database</button>`;
+            container.appendChild(retBtn);
+        }
+
+        function loadLoreText(key) {
+            renderLoreInterface(LoreData[key]);
+        }
+
+        // Seções Extras Reservadas do Menu Principal
+        async function stateMonsters() {
+            clearTerminal();
+            injectRandomWarning();
+            await typeWriter("📁 SYSTEM DIRECTORY: MONSTERS\n\nAccess denied.\nRequires administrator credentials from The Archive.", 20);
+            let p = document.createElement('div');
+            p.innerHTML = `<br><button class="btn" onclick="stateArchiveDashboard()">◄ Return</button>`;
+            container.appendChild(p);
+        }
+
+        async function stateExtras() {
+            clearTerminal();
+            injectRandomWarning();
+            await typeWriter("📁 SYSTEM DIRECTORY: EXTRAS\n\nNo supplemental records found in this temporal layer.", 20);
+            let p = document.createElement('div');
+            p.innerHTML = `<br><button class="btn" onclick="stateArchiveDashboard()">◄ Return</button>`;
+            container.appendChild(p);
+        }
+
+        // Inicializa o Sistema
+        window.onload = stateBoot;
+    </script>
+</body>
+  </html>
